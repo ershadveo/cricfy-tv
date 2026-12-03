@@ -1,0 +1,26 @@
+workflows:
+  android-release-apk:
+    name: Build Cricfy Tv Release APK
+    max_build_duration: 30
+    environment:
+      flutter: stable
+    scripts:
+      - name: Initialize Android Platform & Permissions
+        script: |
+          flutter create --platforms=android --org com.cricfytv --project-name cricfy_tv .
+          cp google-services.json android/app/google-services.json || true
+          mkdir -p android/app/src/main/res/xml
+          cat << 'EOF' > android/app/src/main/res/xml/filepaths.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <external-path name="external_files" path="."/>
+          </paths>
+          EOF
+          sed -i 's/<application/<uses-permission android:name="android.permission.INTERNET"\/>\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"\/>\n    <application/' android/app/src/main/AndroidManifest.xml
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:supportsPictureInPicture="true"/' android/app/src/main/AndroidManifest.xml
+      - name: Get Flutter Packages & Build APK
+        script: |
+          flutter pub get
+          flutter build apk --release
+    artifacts:
+      - build/app/outputs/flutter-apk/app-release.apk
